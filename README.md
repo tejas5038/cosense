@@ -1,73 +1,80 @@
 # CoSense: Dynamic Multi-Step Sensing for LLM-Guided Vision
 
-This repository provides a **reference implementation** of the CoSense framework
-described in the paper:
+A research reference implementation of **CoSense: LLM-Controlled Multi-Step Active Sensing for Robust Visual Question Answering**.
 
-> **CoSense: LLM-Controlled Multi-Step Active Sensing for Robust Visual Question Answering**
+CoSense explores a simple idea: instead of forcing a vision-language system to answer from a single static image representation, an LLM-guided agent can request additional sensing operations—such as crop, zoom, segmentation, or OCR—before producing its final answer.
 
-The code is structured to be *research-ready* but lightweight, so you can:
-- Plug in your own **vision encoder** (e.g., ViT, CLIP, BLIP-2).
-- Plug in your own **LLM backend** (e.g., OpenAI, local HuggingFace model).
-- Run **simulated CoSense episodes** where an LLM issues sensing actions
-  (zoom/crop/segment/OCR) over an image before answering a question.
-- Log and plot **CTC curves**, **Pareto frontiers**, and **ablation results**
-  mirroring the paper.
+## What this repository includes
 
-> ⚠️ Important:  
-> This repo ships with *toy / dummy* models so that the entire pipeline runs
-> on CPU or a single A4000 GPU out-of-the-box.  
-> To reproduce the *exact numbers* in the paper, you must:
-> - Replace the `DummyVisionEncoder` with your preferred backbone,
-> - Replace `DummyLLMPolicy` with a real LLM (OpenAI / HF / vLLM),
-> - Train/evaluate on the full datasets (GQA / COCO / TextCaps / VQAv2, etc.).
+- modular **vision encoder** interface
+- pluggable **LLM policy** interface
+- sensing actions such as **zoom, crop, segmentation, and OCR**
+- simulated multi-step CoSense episodes
+- training and evaluation entry points
+- utilities for **CTC curves**, **Pareto frontiers**, and ablation analysis
+- lightweight toy components so the pipeline can run without a large model stack
 
-## Structure
+## Research-oriented design
 
-```
+The code is intentionally modular so individual components can be replaced with stronger backends, including:
+
+- vision encoders such as ViT, CLIP, or BLIP-2
+- local or hosted LLM backends
+- full-scale VQA and multimodal datasets
+- alternative sensing policies and budget constraints
+
+> **Reference implementation:** the repository ships with toy/dummy model components so the complete pipeline can run on modest hardware. Reproducing full research results requires replacing those components with the intended model and dataset configuration.
+
+## Repository structure
+
+```text
 cosense/
-  README.md
-  requirements.txt
-  cosense/
-    __init__.py
-    configs/
-      base_config.yaml
-    datasets/
-      base_dataset.py
-      toy_vqa_dataset.py
-    models/
-      vision_encoder.py
-      llm_policy.py
-      sensing_ops.py
-      cosense_agent.py
-    training/
-      train_cosense.py
-      eval_cosense.py
-      metrics.py
-      logging_utils.py
-    analysis/
-      plot_ctc.py
-      plot_pareto.py
-      run_ablation_summaries.py
-  experiments/
-    run_toy_ctc.sh
-    run_pareto_grid.sh
+├── requirements.txt
+├── cosense/
+│   ├── configs/
+│   │   └── base_config.yaml
+│   ├── datasets/
+│   │   ├── base_dataset.py
+│   │   └── toy_vqa_dataset.py
+│   ├── models/
+│   │   ├── vision_encoder.py
+│   │   ├── llm_policy.py
+│   │   ├── sensing_ops.py
+│   │   └── cosense_agent.py
+│   ├── training/
+│   │   ├── train_cosense.py
+│   │   ├── eval_cosense.py
+│   │   ├── metrics.py
+│   │   └── logging_utils.py
+│   └── analysis/
+│       ├── plot_ctc.py
+│       ├── plot_pareto.py
+│       └── run_ablation_summaries.py
+└── experiments/
+    ├── run_toy_ctc.sh
+    └── run_pareto_grid.sh
 ```
 
 ## Installation
 
 ```bash
+git clone https://github.com/tejas5038/cosense.git
+cd cosense
+
 python -m venv .venv
-source .venv/bin/activate   # or .venv\Scripts\activate on Windows
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-If you want to use GPU (e.g., A4000 on Paperspace), install a CUDA-enabled
-PyTorch build instead of the CPU-only one.
+On Windows:
 
-## Quick Start: Toy CTC Experiment
+```powershell
+.venv\Scripts\activate
+```
 
-This command runs a **toy Compression-Transfer Curve (CTC)** experiment using
-a synthetic VQA dataset and the dummy models:
+For GPU experiments, install the PyTorch build appropriate for your CUDA environment.
+
+## Run a toy CTC experiment
 
 ```bash
 python -m cosense.training.train_cosense \
@@ -75,33 +82,32 @@ python -m cosense.training.train_cosense \
   --experiment_name toy_ctc
 ```
 
-Then, generate the CTC plot:
+Generate the corresponding CTC plot:
 
 ```bash
 python -m cosense.analysis.plot_ctc \
   --results_dir runs/cosense_toy/toy_ctc/ctc
 ```
 
-The resulting figure is intended to match the style of Figure~(CTC) from the paper.
+## Main entry points
 
-## Reproducibility Checklist (for the paper)
+| Purpose | Entry point |
+|---|---|
+| Training / simulated search | `cosense/training/train_cosense.py` |
+| Evaluation | `cosense/training/eval_cosense.py` |
+| Experiment configuration | `cosense/configs/base_config.yaml` |
+| Analysis and figures | `cosense/analysis/` |
 
-In your **Reproducibility** section you can point reviewers to this repo and state:
+## Reproducibility
 
-- **Code availability**:  
-  The full CoSense implementation (agent, sensing operations, training loop,
-  evaluation scripts, and plotting utilities) is available at:  
-  `https://github.com/tejas5038/cosense` (replace with actual URL once pushed).
+The public reference implementation is available at:
 
-- **Hardware**:  
-  All reported results were obtained on a single NVIDIA A4000 (16GB) GPU with
-  32GB host RAM on Paperspace.
+**https://github.com/tejas5038/cosense**
 
-- **Config**:  
-  The default experiment configuration is in `cosense/configs/base_config.yaml`
-  and specifies batch sizes, learning rate, sensing budget, and token ratios.
+The repository includes the agent logic, sensing operations, training/evaluation workflow, experiment configuration, and plotting utilities needed to inspect and extend the approach.
 
-- **Entry points**:
-  - `cosense/training/train_cosense.py` for training / simulated search.
-  - `cosense/training/eval_cosense.py` for evaluation.
-  - `cosense/analysis/*.py` for generating all paper figures.
+## Author
+
+**Tejas Pravinbhai Patel**  
+AI, distributed systems, and cloud engineering  
+GitHub: [@tejas5038](https://github.com/tejas5038)
